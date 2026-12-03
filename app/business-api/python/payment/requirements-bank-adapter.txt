@@ -1,0 +1,2 @@
+# Separate operator CLI dependency; no Azure/MCP runtime or bank secrets required.
+cryptography>=44

@@ -25,8 +25,7 @@ def process_payment(
     status: Annotated[Optional[str], "Status of the payment: paid, pending, failed. When payment_type is BankTransfer it's pending"] = None,
     category: Annotated[Optional[str], "Category of the payment"] = None,
 ):
-    logger.info("processPayment called with account_id=%s, amount=%s, description=%s", 
-                account_id, amount, description)
+    logger.info("Development simulated-payment tool invoked")
     
     # Create Payment object from individual parameters
     payment_obj = Payment(
@@ -42,5 +41,5 @@ def process_payment(
         category=category
     )
 
-    payment_service.process_payment(payment_obj)
-    return {"status": "ok"}
+    return payment_service.process_payment(payment_obj)
+
