@@ -11,6 +11,8 @@ logger = logging.getLogger(__name__)
 
 class PaymentService:
     def __init__(self, transaction_api_url: Optional[str] = None):
+        if os.environ.get("PROFILE", "prod").lower() != "dev":
+            raise RuntimeError("Simulated payments are development-only. Use the private bank_adapter operator interface for bank operations.")
         # Prefer explicit constructor param. If not provided, read from env.
         env_url = os.environ.get("TRANSACTIONS_API_SERVER_URL")
         if transaction_api_url:
@@ -34,20 +36,16 @@ class PaymentService:
         if (payment.paymentType or "").lower() == "creditcard" and (not payment.cardId):
             raise ValueError(" Credit card id is empty or null for payment type CreditCard")
 
-        logger.info("Payment successful for: %s", payment.model_dump_json())
-
         transaction = self._convert_payment_to_transaction(payment)
-
-        logger.info("Notifying payment [%s] for account[%s]..", payment.description, transaction.accountId)
 
         try:
             url = f"{self.transaction_api_url}/api/transactions/{payment.accountId}"
             # prefer sending native dict for requests body, use model_dump for Pydantic v2
-            resp = requests.post(url, json=transaction.model_dump())
+            resp = requests.post(url, json=transaction.model_dump(), timeout=30)
             resp.raise_for_status()
-            logger.info("Transaction notified for: %s", transaction.model_dump_json())
+            return {"status": "simulated", "bank_submitted": False}
         except Exception as ex:
-            logger.exception("Failed to notify transaction: %s", ex)
+            raise RuntimeError("Simulated transaction notification failed; no bank payment submitted") from ex
 
     def _convert_payment_to_transaction(self, payment: Payment) -> Transaction:
         return Transaction(
@@ -65,3 +63,4 @@ class PaymentService:
             category=payment.category,
             status=payment.status
         )
+
